@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111319">
+  <title>Plotbunny — a little studio for fanfic writers</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #111319;
+      --surface: #1a1d25;
+      --ink: #eef0f6;
+      --muted: #a1a7b5;
+      --line: #343945;
+      --plum: #c4a0d4;
+      --plum-dark: #e0c9eb;
+      --plum-pale: #332b3d;
+      --peach: #49352f;
+      --sage: #293b33;
+      --gold: #e5b763;
+      --shadow: 0 12px 35px rgba(0, 0, 0, .28);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); min-height: 100vh; }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    .app { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: #fbfaf7; border-right: 1px solid var(--line); padding: 27px 17px;
+      display: flex; flex-direction: column; min-height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 29px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 35px; height: 35px; border-radius: 12px;
+      background: var(--plum); color: white; font-size: 19px; transform: rotate(-5deg);
+    }
+    .brand-name { font-size: 24px; letter-spacing: -.5px; }
+    .workspace-label { padding: 0 11px; margin-bottom: 10px; font-size: 10px; font-weight: 700; color: #aaa59d; letter-spacing: 1.25px; text-transform: uppercase; }
+    .project-select {
+      margin: 0 3px 25px; background: var(--surface); border: 1px solid var(--line);
+      padding: 12px 11px; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; text-align: left; width: calc(100% - 6px);
+    }
+    .project-cover { width: 31px; height: 37px; border-radius: 5px 8px 8px 5px; background: linear-gradient(145deg, #ddc4d9, #94758e); box-shadow: inset 3px 0 rgba(255,255,255,.35); }
+    .project-copy { flex: 1; min-width: 0; }
+    .project-copy strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .project-copy span { color: var(--muted); font-size: 10px; display: block; margin-top: 3px; }
+    .nav { display: grid; gap: 5px; }
+    .nav button {
+      border: 0; background: transparent; padding: 11px 12px; display: flex; gap: 12px; align-items: center;
+      color: #77736d; font-size: 13px; font-weight: 600; border-radius: 9px; text-align: left; cursor: pointer;
+    }
+    .nav button:hover { background: #f3f0eb; }
+    .nav button.active { background: var(--plum-pale); color: var(--plum-dark); }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; }
+    .sidebar-bottom { margin-top: auto; }
+    .tiny-note { margin: 20px 4px 16px; border-radius: 13px; padding: 14px; background: #f3eee6; }
+    .tiny-note .sparkle { font-size: 17px; }
+    .tiny-note p { font-size: 15px; line-height: 1.35; margin: 8px 0 5px; }
+    .tiny-note span { color: var(--muted); font-size: 10px; }
+    .profile { display: flex; gap: 10px; align-items: center; padding: 12px 9px 0; border-top: 1px solid var(--line); }
+    .avatar { width: 29px; height: 29px; border-radius: 50%; display: grid; place-items: center; background: #dce5d8; font-size: 14px; }
+    .profile strong { font-size: 11px; display: block; }
+    .profile span { font-size: 10px; color: var(--muted); }
+
+    main { min-width: 0; padding: 0 46px 55px; }
+    .topbar { height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb b { color: #4a4741; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .save-status { font-size: 11px; color: #8d9783; margin-right: 7px; }
+    .button {
+      border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 9px 13px;
+      font-size: 11px; font-weight: 700; cursor: pointer; transition: .15s ease;
+    }
+    .button:hover { border-color: #c9b8c5; transform: translateY(-1px); }
+    .button.primary { background: var(--plum); border-color: var(--plum); color: white; }
+    .button.primary:hover { background: var(--plum-dark); }
+    .button.quiet { background: transparent; }
+    .button:focus-visible, .nav button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #a87ca0; outline-offset: 2px; }
+    .content { max-width: 1140px; margin: 0 auto; }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; padding: 34px 0 24px; }
+    .eyebrow { color: var(--plum); font-size: 10px; letter-spacing: 1.55px; font-weight: 700; text-transform: uppercase; }
+    h1 { font-size: clamp(29px, 3vw, 39px); font-weight: 400; letter-spacing: -.7px; margin: 7px 0 5px; }
+    .subheading { font-size: 12px; color: var(--muted); }
+    .tag-row { display: flex; gap: 7px; margin-top: 13px; flex-wrap: wrap; }
+    .tag { border-radius: 99px; padding: 5px 9px; font-size: 10px; font-weight: 600; background: var(--plum-pale); color: var(--plum-dark); }
+    .tag.peach { background: #f8ebe0; color: #966c4c; }
+    .tag.sage { background: #e8eee2; color: #647357; }
+    .page-grid { display: grid; grid-template-columns: minmax(0, 1fr) 286px; gap: 24px; align-items: start; }
+    .editor-card, .panel, .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .editor-card { overflow: hidden; }
+    .editor-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; border-bottom: 1px solid #f0ede7; }
+    .chapter-name { display: flex; align-items: center; gap: 8px; color: #56534e; font-size: 11px; font-weight: 700; }
+    .chapter-dot { width: 7px; height: 7px; background: #9baa8c; border-radius: 50%; }
+    .toolbar-tools { display: flex; gap: 5px; }
+    .tool-btn { background: transparent; border: 0; color: #8a867e; border-radius: 6px; padding: 5px 7px; cursor: pointer; font-size: 12px; }
+    .tool-btn:hover { background: #f4f1ec; }
+    .draft-title { width: 100%; padding: 24px 36px 0; border: 0; outline: 0; resize: none; background: transparent; font-size: 24px; color: #383530; }
+    .draft-title::placeholder { color: #c2bdb5; }
+    .editor {
+      display: block; width: 100%; min-height: 420px; padding: 18px 36px 31px; border: 0; resize: vertical;
+      outline: 0; background: transparent; color: #504d47;
+      font-size: 16px; line-height: 1.95;
+    }
+    .editor::placeholder { color: #b6b1a9; }
+    .editor-footer { padding: 11px 18px; border-top: 1px solid #f0ede7; display: flex; justify-content: space-between; color: #9a958d; font-size: 10px; }
+    .editor-footer strong { color: #77736d; font-weight: 600; }
+    .right-column { display: grid; gap: 14px; }
+    .panel { padding: 17px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    .panel-heading h2 { font-size: 12px; margin: 0; font-weight: 700; }
+    .panel-heading button { border: 0; background: transparent; color: var(--plum); font-size: 10px; font-weight: 700; cursor: pointer; }
+    .prompt-card { padding: 13px; border-radius: 10px; background: #f5eff4; }
+    .prompt-type { color: #987b93; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+    .prompt-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: #50404d; }
+    .prompt-actions { display: flex; gap: 8px; margin-top: 11px; }
+    .prompt-actions button { background: transparent; border: 0; padding: 3px 0; color: #897a86; font-size: 10px; cursor: pointer; }
+    .prompt-actions button:hover { color: var(--plum); }
+    .progress-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin: 4px 0 9px; }
+    .progress-head strong { color: #55524c; }
+    .progress-track { height: 6px; border-radius: 8px; background: #eeeae3; overflow: hidden; }
+    .progress-fill { width: 0%; height: 100%; border-radius: inherit; background: #9baa8c; transition: width .25s ease; }
+    .target-form { display: flex; align-items: center; gap: 7px; margin-top: 11px; }
+    .target-form input { width: 78px; padding: 6px 7px; border: 1px solid var(--line); border-radius: 6px; font-size: 10px; background: #fffefa; }
+    .target-form label { font-size: 10px; color: var(--muted); }
+    .characters { display: grid; gap: 11px; }
+    .character { display: flex; gap: 9px; align-items: center; }
+    .character-icon { width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; background: var(--peach); color: #8b6044; }
+    .character:nth-child(2) .character-icon { background: var(--sage); color: #647357; }
+    .character strong { display: block; font-size: 10px; }
+    .character span { display: block; margin-top: 2px; font-size: 9px; color: var(--muted); }
+    .character-add { border: 1px dashed #ddd7cc; width: 100%; border-radius: 7px; background: transparent; padding: 7px; margin-top: 12px; color: #8a857c; font-size: 10px; cursor: pointer; }
+    .character-add:hover { border-color: #b7a3b2; color: var(--plum); }
+    .empty-state { text-align: center; padding: 56px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .empty-state .big-spark { font-size: 31px; }
+    .empty-state h2 { font-size: 24px; font-weight: 650; margin: 11px 0 6px; }
+    .empty-state p { font-size: 12px; color: var(--muted); margin: 0 auto 17px; max-width: 350px; line-height: 1.6; }
+    .bible-grid, .idea-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .bible-card { padding: 20px; }
+    .bible-card h2 { font-size: 19px; font-weight: 650; margin: 0 0 11px; }
+    .bible-card textarea { width: 100%; min-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: #5a564f; font-size: 12px; line-height: 1.7; }
+    .bible-card textarea::placeholder { color: #b9b3aa; }
+    .idea-card { padding: 18px; min-height: 158px; }
+    .idea-card .idea-emoji { font-size: 20px; }
+    .idea-card h2 { font-size: 17px; font-weight: 650; margin: 10px 0 6px; }
+    .idea-card p { font-size: 11px; color: var(--muted); line-height: 1.55; margin: 0; }
+    .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .tool-card { padding: 18px; }
+    .tool-card h2 { font-size: 19px; font-weight: 650; margin: 0 0 8px; }
+    .tool-card p, .muted-copy { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .field-label { display: grid; gap: 5px; color: #77736d; font-size: 10px; font-weight: 600; }
+    .field-label input, .field-label textarea, .field-label select {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px;
+      background: #fffefa; color: var(--ink); font-size: 11px;
+    }
+    .field-label textarea { min-height: 70px; resize: vertical; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+    .list-stack { display: grid; gap: 9px; }
+    .list-row { border: 1px solid #eeeae2; border-radius: 9px; padding: 11px 12px; background: #fffefa; }
+    .list-row-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .list-row strong { font-size: 11px; }
+    .list-row p { margin: 5px 0 0; font-size: 10px; color: #77736d; line-height: 1.55; }
+    .list-row a { color: var(--plum); font-size: 10px; }
+    .small-button { border: 0; background: transparent; color: var(--plum); padding: 2px 3px; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .mode-switch { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: #f0ede7; }
+    .mode-switch button { border: 0; border-radius: 7px; padding: 7px 10px; background: transparent; color: #77736d; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .mode-switch button.active { background: white; color: var(--plum-dark); box-shadow: 0 1px 4px #00000012; }
+    .notice { padding: 11px 13px; border-radius: 9px; background: #f5eff4; color: #684f63; font-size: 10px; line-height: 1.55; }
+    .notice.warn { background: #fbf0e2; color: #805d35; }
+    .notice.good { background: #eaf0e5; color: #58674d; }
+    .timeline { position: relative; display: grid; gap: 11px; padding: 7px 0 7px 24px; }
+    .timeline:before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: #e6dfd5; }
+    .timeline-item { position: relative; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fffefa; }
+    .timeline-item:before { content: ""; position: absolute; left: -21px; top: 17px; width: 9px; height: 9px; border: 2px solid #fffefa; border-radius: 50%; background: #a38a9f; box-shadow: 0 0 0 1px #a38a9f; }
+    .timeline-item.story-event:before { background: #d3a75c; box-shadow: 0 0 0 1px #d3a75c; }
+    .timeline-item.branch-point { border-color: #b89db4; background: #f8f2f7; }
+    .timeline-date { font-size: 9px; color: var(--plum); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+    .timeline-item h3 { font-size: 16px; font-weight: 650; margin: 5px 0; }
+    .timeline-item p { color: var(--muted); font-size: 10px; margin: 0; line-height: 1.5; }
+    .timeline-legend { display: flex; gap: 13px; font-size: 10px; color: var(--muted); }
+    .map-wrap { position: relative; min-height: 300px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(#e9e4dc 1px, transparent 1px) 0 0 / 18px 18px, #fbfaf7; }
+    .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .map-edge { stroke: #bca8b8; stroke-width: 2; }
+    .map-edge.stale { stroke: #d19b61; stroke-dasharray: 6 5; }
+    .map-node { position: absolute; transform: translate(-50%, -50%); width: 115px; padding: 12px 9px; border: 1px solid #e6ded2; border-radius: 11px; background: #fffefa; box-shadow: var(--shadow); cursor: grab; text-align: center; touch-action: none; }
+    .map-node:active { cursor: grabbing; }
+    .map-node strong { display: block; font-size: 11px; }
+    .map-node span { display: block; color: var(--muted); font-size: 9px; margin-top: 4px; }
+    .relation-label { position: absolute; z-index: 1; transform: translate(-50%, -50%); background: #fbfaf7; color: #786b75; padding: 3px 6px; border-radius: 99px; font-size: 9px; pointer-events: none; }
+    .playlist-row { display: flex; gap: 12px; align-items: center; }
+    .playlist-cover { width: 43px; height: 43px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(140deg, #ded1e2, #b4c5b0); font-size: 18px; }
+    .check-row { display: flex; align-items: center; gap: 8px; }
+    .check-row input { accent-color: var(--plum); }
+    .cliffhanger-status { border-radius: 99px; padding: 4px 8px; font-size: 9px; font-weight: 700; background: #f8ebe0; color: #966c4c; }
+    .cliffhanger-status.resolved { background: #e8eee2; color: #647357; }
+    .file-input { display: none; }
+    .tag-suggestions { display: grid; gap: 9px; }
+    .tag-suggestion { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #fffefa; }
+    .tag-suggestion strong { display: block; font-size: 11px; }
+    .tag-suggestion p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .tag-suggestion .button { flex: 0 0 auto; }
+    .tag-category { margin: 19px 0 8px; color: var(--plum); font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+    .selected-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .selected-tag { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 99px; background: var(--plum-pale); color: var(--plum-dark); font-size: 10px; }
+    .selected-tag button { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; }
+    .tag-add-form { display: flex; gap: 8px; margin-top: 12px; }
+    .tag-add-form input { min-width: 0; flex: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; background: #22252e; color: var(--ink); font-size: 11px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    body.au-mode .mode-indicator { background: #e8eee2; color: #647357; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #36332f; color: white; padding: 10px 15px; border-radius: 9px; font-size: 11px; box-shadow: var(--shadow); transition: .2s; z-index: 4; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .focus-mode .sidebar, .focus-mode .topbar, .focus-mode .right-column, .focus-mode .page-heading .heading-actions { display: none; }
+    .focus-mode .app { grid-template-columns: 1fr; }
+    .focus-mode main { padding: 20px; }
+    .focus-mode .page-grid { grid-template-columns: minmax(0, 780px); justify-content: center; }
+    .focus-mode .editor { min-height: calc(100vh - 220px); }
+    .focus-exit { display: none; }
+    .focus-mode .focus-exit { display: inline-flex; position: fixed; top: 16px; right: 18px; z-index: 5; }
+    @media (max-width: 950px) {
+      main { padding: 0 25px 40px; }
+      .app { grid-template-columns: 210px minmax(0, 1fr); }
+      .page-grid { grid-template-columns: minmax(0, 1fr) 250px; gap: 15px; }
+    }
+    @media (max-width: 740px) {
+      .app { display: block; }
+      .sidebar { min-height: auto; padding: 13px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 5px 12px; }
+      .workspace-label, .project-select, .sidebar-bottom { display: none; }
+      .nav { display: flex; overflow-x: auto; gap: 4px; }
+      .nav button { flex: 0 0 auto; padding: 8px 10px; font-size: 11px; }
+      .nav-icon { display: none; }
+      main { padding: 0 16px 35px; }
+      .topbar { height: 58px; }
+      .save-status { display: none; }
+      .page-heading { padding: 25px 0 18px; }
+      .page-grid { grid-template-columns: 1fr; }
+      .right-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .right-column .panel:last-child { grid-column: span 2; }
+      .editor { min-height: 390px; padding: 15px 20px 25px; }
+      .draft-title { padding-left: 20px; }
+    }
+    @media (max-width: 480px) {
+      .right-column { grid-template-columns: 1fr; }
+      .right-column .panel:last-child { grid-column: auto; }
+      .bible-grid, .idea-grid, .tool-grid, .form-grid { grid-template-columns: 1fr; }
+      .form-grid .wide { grid-column: auto; }
+      .top-actions .button { padding: 8px 9px; font-size: 10px; }
+      .page-heading { align-items: start; }
+      .heading-actions { padding-top: 4px; }
+    }
+    .sidebar { background: #171920; }
+    .brand-name, h1, h2, h3, .tiny-note p, .draft-title, .editor, .prompt-card p,
+    .character-icon, .empty-state h2, .bible-card h2, .idea-card h2, .tool-card h2,
+    .timeline-item h3 { font-family: inherit; }
+    h1 { font-weight: 650; letter-spacing: -.03em; }
+    .workspace-label { color: #9298a7; }
+    .nav button { color: var(--muted); }
+    .nav button:hover { background: #242832; }
+    .tiny-note { background: #22252e; }
+    .avatar { background: #304035; }
+    .crumb b, .chapter-name, .progress-head strong, .editor-footer strong { color: var(--ink); }
+    .save-status { color: #a8c39e; }
+    .button:hover { border-color: #806b8e; }
+    .button:focus-visible, .nav button:focus-visible, input:focus-visible, textarea:focus-visible { outline-color: var(--plum); }
+    .tag.peach { background: #432e2a; color: #edc0aa; }
+    .tag.sage { background: #293b32; color: #b4d1b4; }
+    .editor-toolbar, .editor-footer { border-color: var(--line); }
+    .chapter-dot, .progress-fill { background: #8eaf88; }
+    .tool-btn { color: #a1a7b5; }
+    .tool-btn:hover { background: #292d37; }
+    .draft-title, .editor, .bible-card textarea { color: var(--ink); }
+    .draft-title::placeholder, .editor::placeholder, .bible-card textarea::placeholder { color: #7d8492; }
+    .editor-footer { color: var(--muted); }
+    .prompt-card { background: #302536; }
+    .prompt-type { color: #d1a9d8; }
+    .prompt-card p { color: #f0e1f2; }
+    .prompt-actions button { color: #c8b3cd; }
+    .progress-track { background: #30343e; }
+    .target-form input { background: #22252e; color: var(--ink); }
+    .character-icon { color: #f2c5aa; }
+    .character:nth-child(2) .character-icon { color: #b4d1b4; }
+    .character-add { border-color: #454a57; color: var(--muted); }
+    .character-add:hover { border-color: #9c7eaa; }
+    .field-label, .list-row p { color: #b0b5c1; }
+    .field-label input, .field-label textarea, .field-label select {
+      background: #22252e; border-color: #3a3f4b; color: var(--ink);
+    }
+    .field-label input::placeholder, .field-label textarea::placeholder { color: #828998; }
+    .list-row { background: #20232b; border-color: #373c48; }
+    .tag-suggestion { background: #20232b; border-color: #373c48; }
+    .tag-add-form input { background: #22252e; border-color: #3a3f4b; }
+    .mode-switch { background: #272a33; }
+    .mode-switch button { color: #b0b5c1; }
+    .mode-switch button.active { background: #3a3e49; color: #f2e7f6; box-shadow: none; }
+    .notice { background: #302536; color: #e1cce8; }
+    .notice.warn { background: #40351f; color: #f0d294; }
+    .notice.good { background: #24372c; color: #b6d5b9; }
+    .timeline:before { background: #454a56; }
+    .timeline-item { background: var(--surface); }
+    .timeline-item:before { border-color: var(--surface); }
+    .timeline-item.branch-point { background: #302737; border-color: #6b5474; }
+    .map-wrap { background: radial-gradient(#383d48 1px, transparent 1px) 0 0 / 18px 18px, #171a20; }
+    .map-edge { stroke: #b592c3; }
+    .map-edge.stale { stroke: #e0ad5d; }
+    .map-node { background: #22252e; border-color: #414652; }
+    .relation-label { background: #171a20; color: #d1bfd8; }
+    .cliffhanger-status { background: #432e2a; color: #edc0aa; }
+    .cliffhanger-status.resolved { background: #293b32; color: #b4d1b4; }
+    body.au-mode .mode-indicator { background: #24372c; color: #b6d5b9; }
+    .toast { background: #08090c; }
+  </style>
+</head>
+<body>
+  <button class="button focus-exit" id="exitFocus">Exit focus mode</button>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><div class="brand-name">plotbunny</div></div>
+      <div class="workspace-label">Your writing desk</div>
+      <button class="project-select" id="projectButton" aria-label="Rename your project">
+        <div class="project-cover"></div>
+        <div class="project-copy"><strong id="projectName">The Space Between Stars</strong><span>Starfall · 3 chapters</span></div>
+        <span aria-hidden="true">⌄</span>
+      </button>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-page="draft"><span class="nav-icon">▤</span>Draft</button>
+        <button data-page="tags"><span class="nav-icon">#</span>AO3 tags</button>
+        <button data-page="canon"><span class="nav-icon">✧</span>Canon bible</button>
+        <button data-page="rules"><span class="nav-icon">⌘</span>Ruleset</button>
+        <button data-page="timeline"><span class="nav-icon">⟶</span>Timeline</button>
+        <button data-page="relationships"><span class="nav-icon">♡</span>Relations</button>
+        <button data-page="playlists"><span class="nav-icon">♫</span>Playlists</button>
+        <button data-page="cliffhangers"><span class="nav-icon">↗</span>Cliffhangers</button>
+        <button data-page="ideas"><span class="nav-icon">✳</span>Prompt deck</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="tiny-note"><div class="sparkle">✧</div><p>“You don’t have to know where the story ends to write the next line.”</p><span>A gentle reminder, just for today</span></div>
+        <div class="profile"><div class="avatar">🌿</div><div><strong>your writing nook</strong><span>made for daydreamers</span></div></div>
+      </div>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div class="crumb">My stories <span aria-hidden="true">/</span> <b id="crumbPage">Draft</b></div>
+        <div class="top-actions">
+          <span class="save-status" id="saveStatus">All changes saved</span>
+          <button class="button quiet" id="focusButton">◉ &nbsp;Focus</button>
+          <button class="button primary" id="exportButton">↓ &nbsp;Export draft</button>
+        </div>
+      </div>
+      <div class="content" id="pageContent"></div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "plotbunny-studio-v1";
+      const prompts = [
+        { type: "A little what-if", text: "What if the character who always arrives too late is the only one who remembers the first time?" },
+        { type: "A scene to try", text: "They get snowed in somewhere neither of them meant to stay. There is only one blanket. Naturally." },
+        { type: "A delicious complication", text: "A love confession is mistaken for a goodbye—and nobody corrects the misunderstanding." },
+        { type: "A canon remix", text: "Rewrite a pivotal canon scene, but let the quietest person in the room make the first move." },
+        { type: "A tiny challenge", text: "Write the moment they realize they have started using 'we' without noticing." },
+        { type: "An alternate universe", text: "They run the only all-night flower shop in town. One regular never buys flowers for themself." },
+        { type: "A soft landing", text: "After the battle, the real challenge is learning how to sit still in a peaceful room." },
+        { type: "A secret to keep", text: "One of them knows exactly how the story is supposed to go. The other keeps changing it." }
+      ];
+      const ideaCards = [
+        { emoji: "🌙", title: "Canon divergence", text: "Pick the smallest decision that could change everything. What if they took the other door?" },
+        { emoji: "🪡", title: "Missing scene", text: "Find the quiet gap between two canon moments. What happened after the door closed?" },
+        { emoji: "☕", title: "Meet-cute remix", text: "They've met a hundred times in canon. Write the first time they actually see each other." },
+        { emoji: "🧭", title: "POV swap", text: "Retell a familiar scene from the character who said nothing—and give their silence a reason." },
+        { emoji: "🏡", title: "Found family", text: "Give everyone one ordinary task to do together. Let the feelings sneak in sideways." },
+        { emoji: "💌", title: "The unsent thing", text: "A letter, a text, a voice note. They write it all and then decide not to send it. Yet." },
+        { emoji: "⚡", title: "One-bed energy", text: "The trope is the setup. The real story is what they talk about in the dark." },
+        { emoji: "🪞", title: "Role reversal", text: "Trade their usual roles for one day. Who adapts? Who is secretly relieved?" }
+      ];
+      const ao3TagRules = [
+        { tag: "Canon Divergence", keywords: ["canon divergence", "canon divergent", "instead of following canon", "changed canon"] },
+        { tag: "Alternate Universe", keywords: ["alternate universe", "modern au", "coffee shop au", "high school au"] },
+        { tag: "Slow Burn", keywords: ["slow burn", "years of pining", "pining for years", "taking it slow"] },
+        { tag: "Mutual Pining", keywords: ["mutual pining", "both of them pining", "both were pining", "they both wanted"] },
+        { tag: "Friends to Lovers", keywords: ["friends to lovers", "friendship into something more", "old friends"] },
+        { tag: "Hurt/Comfort", keywords: ["hurt/comfort", "hurt and comfort", "comforted", "held them while they cried"] },
+        { tag: "Angst", keywords: ["couldn't forgive", "could not forgive", "grief", "abandoned", "guilt"] },
+        { tag: "Fluff", keywords: ["cuddling", "cuddled", "soft smile", "laughed together", "gentle kiss"] },
+        { tag: "Found Family", keywords: ["found family", "family they'd chosen", "family they chose", "like family"] },
+        { tag: "Reunion", keywords: ["reunion", "came back", "came home", "returned to"] },
+        { tag: "First Kiss", keywords: ["first kiss", "kissed for the first time"] },
+        { tag: "Time Travel", keywords: ["time travel", "went back in time", "travels through time"] },
+        { tag: "Fix-It", keywords: ["fix-it", "fix it fic", "save them from", "prevent the"] }
+      ];
+      const defaultState = {
+        project: "The Space Between Stars",
+        chapter: "Chapter 4 · The almost",
+        title: "The quiet after",
+        draft: "",
+        ao3Tags: [],
+        target: 2000,
+        promptIndex: 0,
+        characters: [
+          { name: "Ari", note: "The one who stays · reluctant hero" },
+          { name: "Mika", note: "The one who came back · soft spot" }
+        ],
+        mode: "canon",
+        canonName: "Starfall",
+        canonFacts: [
+          { subject: "Mika", category: "Timeline", fact: "Beyond the jump gate from March 1 to June 1, 2024", conflicts: "at the station, aboard the Starfall, on the ship", source: "" }
+        ],
+        ruleset: {
+          name: "Starfall community rules",
+          source: "",
+          rules: [
+            { category: "Travel mechanics", name: "Jump gates", detail: "A gate needs a paired beacon at the destination. Unmapped jumps are one-way until a beacon is placed.", source: "" },
+            { category: "Tech level", name: "Long-range messages", detail: "Messages travel at light speed; ships beyond the outer relay cannot receive live transmissions.", source: "" },
+            { category: "Power rules", name: "Stellar resonance", detail: "Resonance can stabilize a gate, but using it leaves the pilot temporarily unable to navigate by starlight.", source: "" }
+          ]
+        },
+        timeline: [
+          { date: "March 1, 2024", title: "Mika crosses the jump gate", detail: "The gate closes behind them. Canon's events continue without Mika.", type: "canon", branch: false },
+          { date: "June 1, 2024", title: "Ari finds the flight log", detail: "Ari chooses to reopen the gate instead of following the council's orders.", type: "story", branch: true },
+          { date: "June 3, 2024", title: "The almost reunion", detail: "The crew reaches the outer relay; Mika's signal is finally within range.", type: "story", branch: false }
+        ],
+        divergence: "June 1, 2024",
+        playlists: [],
+        relationships: [
+          { from: "Ari", to: "Mika", label: "old friends · slow burn", relevant: true, x1: 27, y1: 50, x2: 73, y2: 50, lastInteractionWord: 0 }
+        ],
+        nodePositions: {},
+        interactionThreshold: 40000,
+        cliffhangers: [
+          { chapter: "Chapter 1", tension: "Who sent the anonymous warning through the relay?", resolved: false },
+          { chapter: "Chapter 3", tension: "Why did Mika keep Ari's old flight log?", resolved: false }
+        ],
+        bible: {
+          canon: "The city is built around a star that went dark a hundred years ago. Keep the original crew's history intact, but let the aftermath belong to them.",
+          dynamics: "Ari & Mika: old friends, bad timing, mutual pining. They use jokes when they mean 'I missed you.'",
+          motifs: "Window light · borrowed jackets · the sound of the station at 2 a.m.",
+          questions: "What did Mika see beyond the jump gate? Why did Ari keep the old flight log?"
+        }
+      };
+      let state;
+      try {
+        state = { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+      } catch {
+        state = { ...defaultState };
+      }
+      state = {
+        ...defaultState,
+        ...state,
+        bible: { ...defaultState.bible, ...(state.bible || {}) },
+        characters: Array.isArray(state.characters) ? state.characters : defaultState.characters,
+        canonFacts: Array.isArray(state.canonFacts) ? state.canonFacts : defaultState.canonFacts,
+        ruleset: { ...defaultState.ruleset, ...(state.ruleset || {}), rules: Array.isArray(state.ruleset?.rules) ? state.ruleset.rules : defaultState.ruleset.rules },
+        timeline: Array.isArray(state.timeline) ? state.timeline : defaultState.timeline,
+        playlists: Array.isArray(state.playlists) ? state.playlists : defaultState.playlists,
+        ao3Tags: Array.isArray(state.ao3Tags) ? state.ao3Tags.filter((tag) => typeof tag === "string") : [],
+        relationships: Array.isArray(state.relationships) ? state.relationships : defaultState.relationships,
+        nodePositions: state.nodePositions && typeof state.nodePositions === "object" ? state.nodePositions : {},
+        cliffhangers: Array.isArray(state.cliffhangers) ? state.cliffhangers : defaultState.cliffhangers
+      };
+      let currentPage = "draft";
+      let saveTimer;
+      let toastTimer;
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+      const wordCount = () => (state.draft.trim().match(/\S+/g) || []).length;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          $("#saveStatus").textContent = "All changes saved";
+        } catch {
+          $("#saveStatus").textContent = "Could not save locally";
+        }
+      }
+      function scheduleSave() {
+        $("#saveStatus").textContent = "Saving…";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveState, 250);
+      }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+      function canonIssues() {
+        if (state.mode !== "canon") return [];
+        return state.canonFacts.flatMap((fact) => {
+          const subject = String(fact.subject || "");
+          if (!subject) return [];
+          const conflicts = String(fact.conflicts || "").split(",").map((part) => part.trim().toLowerCase()).filter(Boolean);
+          const when = String(fact.when || "").trim().toLowerCase();
+          const conflictingParagraph = state.draft.split(/\n\s*\n/).find((paragraph) => {
+            const text = paragraph.toLowerCase();
+            return text.includes(subject.toLowerCase()) && (!when || text.includes(when));
+          });
+          const hit = conflictingParagraph && conflicts.find((term) => conflictingParagraph.toLowerCase().includes(term));
+          return hit ? [{ ...fact, hit }] : [];
+        });
+      }
+      function renderCanonWarning() {
+        const target = $("#canonWarning");
+        if (!target) return;
+        const issues = canonIssues();
+        target.innerHTML = issues.length
+          ? `<div class="notice warn"><strong>Canon check · ${issues.length} possible inconsistency${issues.length === 1 ? "" : "ies"}</strong>${issues.map((issue) => `<div style="margin-top:5px">${escapeHtml(issue.subject)}: your canon note says “${escapeHtml(issue.fact)}”, but this draft mentions “${escapeHtml(issue.hit)}”. <button class="small-button" data-open-canon>Review canon note</button></div>`).join("")}</div>`
+          : `<div class="notice good">Canon check · No conflicts found in your current draft and saved facts.</div>`;
+        target.querySelectorAll("[data-open-canon]").forEach((button) => button.addEventListener("click", () => setPage("canon")));
+      }
+      function escapeAttribute(value) {
+        return escapeHtml(value).replace(/`/g, "&#96;");
+      }
+      function renderDraft() {
+        const count = wordCount();
+        const progress = Math.min(100, Math.round((count / Math.max(1, Number(state.target) || 2000)) * 100));
+        $("#pageContent").innerHTML = `
+          <div class="page-heading">
+            <div><div class="eyebrow">A work in progress</div><h1>${escapeHtml(state.project)}</h1>
+              <div class="subheading">A Starfall story · a little canon-divergent, a lot about coming home</div>
+              <div class="tag-row"><span class="tag">Starfall</span><span class="tag peach">Ari × Mika</span><span class="tag sage">Slow burn</span><span class="tag">Canon divergence</span></div>
+            </div>
+            <div class="heading-actions"><button class="button" id="newChapter">＋ &nbsp;New chapter</button></div>
+          </div>
+          <div class="panel" style="margin:-6px 0 17px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div><strong style="font-size:11px">Story lens</strong><div class="muted-copy" style="margin:3px 0 0">Canon checks use your saved fandom facts. AU mode keeps notes but mutes canon warnings.</div></div>
+            <div class="mode-switch" role="group" aria-label="Story mode"><button data-mode="canon" class="${state.mode === "canon" ? "active" : ""}">Canon Mode</button><button data-mode="au" class="${state.mode === "au" ? "active" : ""}">AU Mode</button></div>
+          </div>
+          <div id="canonWarning" style="margin-bottom:16px"></div>
+          <div class="page-grid">
+            <section class="editor-card" aria-label="Chapter draft">
+              <div class="editor-toolbar"><div class="chapter-name"><span class="chapter-dot"></span><span id="chapterLabel">${escapeHtml(state.chapter)}</span></div>
+                <div class="toolbar-tools"><button class="tool-btn" id="copyButton" title="Copy draft" aria-label="Copy draft">▢</button><button class="tool-btn" id="clearButton" title="Clear draft" aria-label="Clear draft">⌫</button></div>
+              </div>
+              <input class="draft-title" id="draftTitle" aria-label="Chapter title" value="${escapeHtml(state.title)}" placeholder="Give this chapter a name…">
+              <textarea class="editor" id="draftText" aria-label="Write your chapter" placeholder="The station sounded different after midnight.&#10;&#10;Start anywhere. Skip the hard part. Write the line you can hear.">${escapeHtml(state.draft)}</textarea>
+              <div class="editor-footer"><span><strong id="wordCount">${count}</strong> words</span><span>Autosaves on this device</span></div>
+            </section>
+            <aside class="right-column" aria-label="Writing helpers">
+              <section class="panel">
+                <div class="panel-heading"><h2>Need a little spark?</h2><button id="newPrompt">Shuffle ↻</button></div>
+                <div class="prompt-card"><div class="prompt-type" id="promptType">${escapeHtml(prompts[state.promptIndex % prompts.length].type)}</div>
+                  <p id="promptText">${escapeHtml(prompts[state.promptIndex % prompts.length].text)}</p>
+                  <div class="prompt-actions"><button id="usePrompt">↳ &nbsp;Drop into draft</button><button id="savePrompt">♡ &nbsp;Keep for later</button></div>
+                </div>
+              </section>
+              <section class="panel">
+                <div class="panel-heading"><h2>Today's word garden</h2><span style="font-size:15px">🌱</span></div>
+                <div class="progress-head"><span><strong id="progressCount">${count}</strong> / <span id="targetLabel">${Number(state.target) || 2000}</span> words</span><strong id="progressPercent">${progress}%</strong></div>
+                <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:${progress}%"></div></div>
+                <div class="target-form"><label for="targetInput">My gentle goal:</label><input id="targetInput" type="number" min="1" max="100000" value="${Number(state.target) || 2000}"><span style="font-size:10px;color:var(--muted)">words</span></div>
+              </section>
+              <section class="panel">
+                <div class="panel-heading"><h2>In this story</h2><button id="goBible">Story bible →</button></div>
+                <div class="characters" id="characterList">${state.characters.map((character) => `
+                  <div class="character"><div class="character-icon">${escapeHtml((character.name || "?").slice(0, 1).toUpperCase())}</div><div><strong>${escapeHtml(character.name)}</strong><span>${escapeHtml(character.note)}</span></div></div>`).join("")}</div>
+                <button class="character-add" id="addCharacter">＋ Add a character</button>
+              </section>
+            </aside>
+          </div>`;
+        bindDraftEvents();
+      }
+      function updateWordStats() {
+        const count = wordCount();
+        const target = Math.max(1, Number(state.target) || 2000);
+        const progress = Math.min(100, Math.round((count / target) * 100));
+        $("#wordCount").textContent = count;
+        $("#progressCount").textContent = count;
+        $("#targetLabel").textContent = target;
+        $("#progressPercent").textContent = `${progress}%`;
+        $("#progressFill").style.width = `${progress}%`;
+      }
+      function bindDraftEvents() {
+        $("#draftText").addEventListener("input", (event) => {
+          state.draft = event.target.value;
+          updateWordStats();
+          renderCanonWarning();
+          analyzeRelationships();
+          scheduleSave();
+        });
+        $("#draftTitle").addEventListener("input", (event) => {
+          state.title = event.target.value;
+          scheduleSave();
+        });
+        $("#targetInput").addEventListener("input", (event) => {
+          state.target = Math.max(1, Number(event.target.value) || 2000);
+          updateWordStats();
+          scheduleSave();
+        });
+        document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {
+          state.mode = button.dataset.mode;
+          document.body.classList.toggle("au-mode", state.mode === "au");
+          renderDraft();
+          scheduleSave();
+        }));
+        $("#newPrompt").addEventListener("click", () => {
+          state.promptIndex = (state.promptIndex + 1 + Math.floor(Math.random() * (prompts.length - 1))) % prompts.length;
+          $("#promptType").textContent = prompts[state.promptIndex].type;
+          $("#promptText").textContent = prompts[state.promptIndex].text;
+          scheduleSave();
+        });
+        $("#usePrompt").addEventListener("click", () => {
+          state.draft += `${state.draft.trim() ? "\n\n" : ""}${prompts[state.promptIndex].text}\n`;
+          $("#draftText").value = state.draft;
+          updateWordStats();
+          scheduleSave();
+          showToast("Prompt tucked into your draft ✨");
+          $("#draftText").focus();
+        });
+        $("#savePrompt").addEventListener("click", () => showToast("Saved to your prompt deck ♡"));
+        $("#newChapter").addEventListener("click", () => {
+          const chapter = window.prompt("Name your new chapter:", `Chapter ${Math.max(1, Number(state.chapter.match(/\d+/)?.[0] || 4) + 1)}`);
+          if (chapter === null) return;
+          state.chapter = chapter.trim() || "Untitled chapter";
+          state.title = "";
+          state.draft = "";
+          state.ao3Tags = [];
+          renderDraft();
+          scheduleSave();
+          showToast("A fresh page, just for you.");
+        });
+        $("#clearButton").addEventListener("click", () => {
+          if (!state.draft || window.confirm("Clear this chapter's draft? This can't be undone.")) {
+            state.draft = "";
+            $("#draftText").value = "";
+            updateWordStats();
+            scheduleSave();
+          }
+        });
+        $("#copyButton").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(`${state.title}\n\n${state.draft}`);
+            showToast("Draft copied to clipboard.");
+          } catch {
+            showToast("Clipboard access isn't available in this browser.");
+          }
+        });
+        $("#addCharacter").addEventListener("click", () => {
+          const name = window.prompt("What's their name?");
+          if (!name?.trim()) return;
+          const note = window.prompt("A tiny note about them (optional):", "A new thread in the story");
+          state.characters.push({ name: name.trim(), note: note?.trim() || "A new thread in the story" });
+          renderDraft();
+          scheduleSave();
+        });
+        $("#goBible").addEventListener("click", () => setPage("canon"));
+        renderCanonWarning();
+      }
+      function renderBible() {
+        const labels = { canon: "Canon notes", dynamics: "Character dynamics", motifs: "Motifs & callbacks", questions: "Open questions" };
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Keep your canon close</div><h1>Story bible</h1>
+            <div class="subheading">A little home for all the details your future self will thank you for.</div></div></div>
+          <div class="bible-grid">${Object.entries(labels).map(([key, label]) => `
+            <section class="panel bible-card"><h2>${label}</h2><textarea data-bible="${key}" aria-label="${label}" placeholder="Jot down the details you want to remember…">${escapeHtml(state.bible[key] || "")}</textarea></section>`).join("")}</div>
+          <div style="margin-top:14px" class="panel bible-card"><h2>Your cast</h2><div class="characters">${state.characters.map((character) => `
+            <div class="character"><div class="character-icon">${escapeHtml((character.name || "?").slice(0, 1).toUpperCase())}</div><div><strong>${escapeHtml(character.name)}</strong><span>${escapeHtml(character.note)}</span></div></div>`).join("")}</div>
+            <button class="character-add" id="addCharacterBible">＋ Add a character</button></div>`;
+        document.querySelectorAll("[data-bible]").forEach((input) => input.addEventListener("input", () => {
+          state.bible[input.dataset.bible] = input.value;
+          scheduleSave();
+        }));
+        $("#addCharacterBible").addEventListener("click", () => {
+          const name = window.prompt("What's their name?");
+          if (!name?.trim()) return;
+          const note = window.prompt("A tiny note about them (optional):", "A new thread in the story");
+          state.characters.push({ name: name.trim(), note: note?.trim() || "A new thread in the story" });
+          renderBible();
+          scheduleSave();
+        });
+      }
+      function renderCanon() {
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Your fandom reference desk</div><h1>Canon bible</h1>
+            <div class="subheading">Build a small, searchable source of truth for your fic. Your notes stay yours.</div></div>
+            <div class="mode-switch" role="group" aria-label="Story mode"><button data-mode="canon" class="${state.mode === "canon" ? "active" : ""}">Canon Mode</button><button data-mode="au" class="${state.mode === "au" ? "active" : ""}">AU Mode</button></div></div>
+          <div class="tool-grid">
+            <section class="panel tool-card"><h2>Fandom & reference facts</h2><p>Capture character ages, dates, relationships, powers, and any detail you want the draft checker to remember.</p>
+              <label class="field-label">Fandom / canon name<input id="canonName" value="${escapeAttribute(state.canonName)}" placeholder="Fandom name"></label>
+              <form id="factForm" style="margin-top:12px">
+                <div class="form-grid">
+                  <label class="field-label">Character / subject<input name="subject" required placeholder="e.g. Mika"></label>
+                  <label class="field-label">Fact type<select name="category"><option>Character</option><option>Timeline</option><option>Age</option><option>Relationship</option><option>Power rule</option></select></label>
+                  <label class="field-label wide">Canon fact<input name="fact" required placeholder="e.g. In Azkaban from October 31, 1981 onward"></label>
+                  <label class="field-label wide">Date / period this fact applies (optional)<input name="when" placeholder="e.g. October 31, 1981"></label>
+                  <label class="field-label wide">Contradiction phrases (comma-separated)<input name="conflicts" placeholder="e.g. present at the station, aboard the ship"></label>
+                  <label class="field-label wide">Source URL (optional)<input name="source" type="url" placeholder="https://…"></label>
+                </div><div class="form-actions"><button class="button primary" type="submit">＋ Add canon fact</button></div>
+              </form>
+            </section>
+            <section class="panel tool-card"><h2>Canon Mode & sharing</h2><p>Checks are based on facts and contradiction phrases you add; nothing is sent to a server.</p>
+              <div class="notice mode-indicator">${state.mode === "canon" ? "Canon Mode is on: the draft checker compares against your saved facts." : "AU Mode is on: canon warnings are muted while your reference notes remain available."}</div>
+              <div class="form-actions"><button class="button" id="exportCanon">Export fandom bible</button><label class="button" for="importCanon">Import JSON</label><input class="file-input" id="importCanon" type="file" accept=".json,application/json"></div>
+              <p class="muted-copy">Import a Plotbunny JSON bible to add its canon facts and characters to this local project.</p>
+            </section>
+          </div>
+          <section class="panel tool-card" style="margin-top:14px"><div class="panel-heading"><h2>Saved canon facts · ${escapeHtml(state.canonName)}</h2><span class="muted-copy">${state.canonFacts.length} notes</span></div>
+            <div class="list-stack">${state.canonFacts.length ? state.canonFacts.map((fact, index) => `
+              <article class="list-row"><div class="list-row-top"><div><span class="tag">${escapeHtml(fact.category || "Canon")}</span> <strong>${escapeHtml(fact.subject)}</strong></div><button class="small-button" data-delete-fact="${index}" aria-label="Remove ${escapeAttribute(fact.subject)} fact">Remove</button></div>
+                <p>${escapeHtml(fact.fact)}${fact.when ? ` · Applies: ${escapeHtml(fact.when)}` : ""}${fact.conflicts ? ` · Checker phrases: ${escapeHtml(fact.conflicts)}` : ""}</p>${safeExternalUrl(fact.source) ? `<a href="${escapeAttribute(safeExternalUrl(fact.source))}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : ""}</article>`).join("") : `<p class="muted-copy">No facts yet. Add one above to create your canon reference.</p>`}</div></section>`;
+        $("#canonName").addEventListener("input", (event) => {
+          state.canonName = event.target.value;
+          scheduleSave();
+        });
+        $("#factForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          state.canonFacts.push({ subject: String(data.subject).trim(), category: data.category, fact: String(data.fact).trim(), when: String(data.when).trim(), conflicts: String(data.conflicts).trim(), source: String(data.source).trim() });
+          renderCanon();
+          scheduleSave();
+          showToast("Canon fact added to your reference.");
+        });
+        document.querySelectorAll("[data-delete-fact]").forEach((button) => button.addEventListener("click", () => {
+          state.canonFacts.splice(Number(button.dataset.deleteFact), 1);
+          renderCanon();
+          scheduleSave();
+        }));
+        $("#exportCanon").addEventListener("click", () => downloadJson(`${state.canonName || "fandom"}-bible.json`, { kind: "plotbunny-canon", fandom: state.canonName, characters: state.characters, facts: state.canonFacts }));
+        $("#importCanon").addEventListener("change", async (event) => {
+          const file = event.target.files[0];
+          if (!file) return;
+          try {
+            const data = JSON.parse(await file.text());
+            const facts = data.facts || data.canonFacts;
+            if (!Array.isArray(facts)) throw new Error("The JSON needs a facts array.");
+            state.canonFacts.push(...facts.filter((fact) => fact && fact.subject && fact.fact).map((fact) => ({ subject: String(fact.subject), category: String(fact.category || "Canon"), fact: String(fact.fact), when: String(fact.when || ""), conflicts: String(fact.conflicts || ""), source: String(fact.source || "") })));
+            if (data.fandom) state.canonName = String(data.fandom);
+            if (Array.isArray(data.characters)) state.characters.push(...data.characters.filter((character) => character && character.name).map((character) => ({ name: String(character.name), note: String(character.note || "") })));
+            renderCanon();
+            scheduleSave();
+            showToast("Fandom bible imported.");
+          } catch (error) {
+            showToast(`Import failed: ${error.message}`);
+          }
+        });
+        document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {
+          state.mode = button.dataset.mode;
+          document.body.classList.toggle("au-mode", state.mode === "au");
+          renderCanon();
+          scheduleSave();
+        }));
+      }
+      function downloadJson(filename, data) {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }
+      function safeExternalUrl(value) {
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+        } catch {
+          return "";
+        }
+      }
+      function renderRules() {
+        const rules = state.ruleset.rules;
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">A shared reference, made by fans</div><h1>Fandom ruleset</h1>
+            <div class="subheading">Keep magic-system mechanics, tech levels, and house rules easy to reference—or share with your writing circle.</div></div></div>
+          <div class="tool-grid">
+            <section class="panel tool-card"><h2>Ruleset details</h2>
+              <label class="field-label">Fandom / ruleset name<input id="rulesetName" value="${escapeAttribute(state.ruleset.name)}"></label>
+              <label class="field-label" style="margin-top:10px">Community reference URL<input id="rulesetSource" type="url" value="${escapeAttribute(state.ruleset.source || "")}" placeholder="Link to a shared doc or source"></label>
+              <p class="muted-copy">This standalone build stores rules on this device. Share a JSON export with collaborators, or link a shared document above.</p>
+              <div class="form-actions"><button class="button" id="exportRules">Export ruleset JSON</button><button class="button" id="copyRules">Copy shareable JSON</button></div>
+              <label class="field-label" style="margin-top:12px">Import / merge shared JSON<textarea id="rulesImportJson" placeholder='Paste a Plotbunny ruleset JSON object with a "rules" array'></textarea></label>
+              <div class="form-actions"><button class="button" id="importRules">Import rules</button>${safeExternalUrl(state.ruleset.source) ? `<a class="button" href="${escapeAttribute(safeExternalUrl(state.ruleset.source))}" target="_blank" rel="noopener noreferrer">Open shared reference ↗</a>` : ""}</div>
+            </section>
+            <section class="panel tool-card"><h2>Add a rule</h2><p>Capture mechanics, limits, and citations so everyone can write from the same playbook.</p>
+              <form id="ruleForm"><div class="form-grid">
+                <label class="field-label">Category<select name="category"><option>Magic system</option><option>Power rules</option><option>Tech level</option><option>Travel mechanics</option><option>House rule</option></select></label>
+                <label class="field-label">Rule name<input name="name" required placeholder="e.g. Jump gates"></label>
+                <label class="field-label wide">How it works<input name="detail" required placeholder="Limits, costs, exceptions…"></label>
+                <label class="field-label wide">Reference URL (optional)<input name="source" type="url" placeholder="https://…"></label>
+              </div><div class="form-actions"><button class="button primary" type="submit">＋ Add rule</button></div></form>
+            </section>
+          </div>
+          <section class="panel tool-card" style="margin-top:14px"><div class="panel-heading"><h2>${escapeHtml(state.ruleset.name || "Fandom rules")}</h2><span class="muted-copy">${rules.length} rules</span></div>
+            <div class="list-stack">${rules.length ? rules.map((rule, index) => `
+              <article class="list-row"><div class="list-row-top"><div><span class="tag">${escapeHtml(rule.category || "Rule")}</span> <strong>${escapeHtml(rule.name)}</strong></div><button class="small-button" data-delete-rule="${index}">Remove</button></div>
+                <p>${escapeHtml(rule.detail)}</p>${safeExternalUrl(rule.source) ? `<a href="${escapeAttribute(safeExternalUrl(rule.source))}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : ""}</article>`).join("") : `<p class="muted-copy">No rules yet. Add the first one above.</p>`}</div></section>`;
+        $("#rulesetName").addEventListener("input", (event) => { state.ruleset.name = event.target.value; scheduleSave(); });
+        $("#rulesetSource").addEventListener("input", (event) => { state.ruleset.source = event.target.value; scheduleSave(); });
+        $("#ruleForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          state.ruleset.rules.push({ category: String(data.category), name: String(data.name).trim(), detail: String(data.detail).trim(), source: String(data.source).trim() });
+          renderRules();
+          scheduleSave();
+          showToast("Fandom rule added.");
+        });
+        document.querySelectorAll("[data-delete-rule]").forEach((button) => button.addEventListener("click", () => {
+          state.ruleset.rules.splice(Number(button.dataset.deleteRule), 1);
+          renderRules();
+          scheduleSave();
+        }));
+        $("#exportRules").addEventListener("click", () => downloadJson(`${state.ruleset.name || "fandom-rules"}.json`, { kind: "plotbunny-ruleset", fandom: state.ruleset.name, source: state.ruleset.source, rules }));
+        $("#copyRules").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify({ kind: "plotbunny-ruleset", fandom: state.ruleset.name, source: state.ruleset.source, rules }, null, 2));
+            showToast("Shareable ruleset JSON copied.");
+          } catch {
+            $("#rulesImportJson").value = JSON.stringify({ kind: "plotbunny-ruleset", fandom: state.ruleset.name, source: state.ruleset.source, rules }, null, 2);
+            showToast("Clipboard unavailable; JSON placed in the import box.");
+          }
+        });
+        $("#importRules").addEventListener("click", () => {
+          try {
+            const data = JSON.parse($("#rulesImportJson").value);
+            if (!Array.isArray(data.rules)) throw new Error("The shared JSON needs a rules array.");
+            state.ruleset.rules.push(...data.rules.filter((rule) => rule && rule.name && rule.detail).map((rule) => ({ category: String(rule.category || "House rule"), name: String(rule.name), detail: String(rule.detail), source: String(rule.source || "") })));
+            if (data.fandom && !state.ruleset.name) state.ruleset.name = String(data.fandom);
+            renderRules();
+            scheduleSave();
+            showToast("Shared rules imported.");
+          } catch (error) {
+            showToast(`Import failed: ${error.message}`);
+          }
+        });
+      }
+      function renderTimeline() {
+        const events = state.timeline;
+        const orderedEvents = events.map((item, index) => ({ item, index })).sort((a, b) => {
+          const dateA = Date.parse(a.item.date);
+          const dateB = Date.parse(b.item.date);
+          return Number.isNaN(dateA) || Number.isNaN(dateB) ? a.index - b.index : dateA - dateB;
+        });
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Canon, then the moment everything shifts</div><h1>Canon divergence timeline</h1>
+            <div class="subheading">Pin the branch point and see canon beats beside the story you’re writing.</div></div></div>
+          <div class="tool-grid">
+            <section class="panel tool-card"><h2>Choose your divergence point</h2><p>Mark the exact canon moment your fic changes course.</p>
+              <label class="field-label">Divergence date / event<input id="divergenceInput" value="${escapeAttribute(state.divergence)}" placeholder="e.g. October 31, 1981"></label>
+              <div class="timeline-legend" style="margin-top:13px"><span>● Canon event</span><span style="color:var(--gold)">● Story event</span><span style="color:var(--plum)">✦ Branch point</span></div>
+            </section>
+            <section class="panel tool-card"><h2>Add a beat</h2><form id="timelineForm"><div class="form-grid">
+              <label class="field-label">Date / order<input name="date" required placeholder="e.g. June 4, 2024"></label>
+              <label class="field-label">Timeline<select name="type"><option value="story">My story</option><option value="canon">Canon</option></select></label>
+              <label class="field-label wide">Event title<input name="title" required placeholder="What happens?"></label>
+              <label class="field-label wide">Notes<input name="detail" placeholder="Why this beat matters"></label>
+            </div><div class="form-actions"><button class="button primary" type="submit">＋ Add timeline beat</button></div></form></section>
+          </div>
+          <section class="panel tool-card" style="margin-top:14px"><div class="panel-heading"><h2>Story against canon</h2><button class="small-button" id="clearTimeline">Clear beats</button></div>
+            <div class="timeline">${events.length ? orderedEvents.map(({ item, index }) => `
+              <article class="timeline-item ${item.type === "story" ? "story-event" : ""} ${item.branch || item.date === state.divergence ? "branch-point" : ""}">
+                <div class="list-row-top"><div><div class="timeline-date">${escapeHtml(item.date)}${item.branch || item.date === state.divergence ? " · DIVERGENCE" : ` · ${item.type === "story" ? "YOUR STORY" : "CANON"}`}</div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.detail || "")}</p></div><button class="small-button" data-delete-event="${index}">Remove</button></div>
+              </article>`).join("") : `<p class="muted-copy">Add canon and story beats to map your divergence.</p>`}</div></section>`;
+        $("#divergenceInput").addEventListener("input", (event) => { state.divergence = event.target.value; scheduleSave(); });
+        $("#timelineForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          state.timeline.push({ date: String(data.date).trim(), title: String(data.title).trim(), detail: String(data.detail).trim(), type: String(data.type), branch: false });
+          renderTimeline();
+          scheduleSave();
+        });
+        document.querySelectorAll("[data-delete-event]").forEach((button) => button.addEventListener("click", () => {
+          state.timeline.splice(Number(button.dataset.deleteEvent), 1);
+          renderTimeline();
+          scheduleSave();
+        }));
+        $("#clearTimeline").addEventListener("click", () => {
+          if (!state.timeline.length || window.confirm("Remove all timeline beats?")) {
+            state.timeline = [];
+            renderTimeline();
+            scheduleSave();
+          }
+        });
+      }
+      function safeNameRegex(name) {
+        return new RegExp(`(^|[^\\p{L}\\p{N}_])${String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}_]|$)`, "iu");
+      }
+      function analyzeRelationships() {
+        const paragraphs = state.draft.split(/\n\s*\n/);
+        let wordOffset = 0;
+        const lastSeen = new Map();
+        for (const paragraph of paragraphs) {
+          const words = (paragraph.match(/\S+/g) || []).length;
+          for (const relation of state.relationships) {
+            const a = state.characters.find((character) => character.name === relation.from);
+            const b = state.characters.find((character) => character.name === relation.to);
+            if (a && b && safeNameRegex(a.name).test(paragraph) && safeNameRegex(b.name).test(paragraph)) {
+              lastSeen.set(relation, wordOffset + words);
+            }
+          }
+          wordOffset += words;
+        }
+        for (const relation of state.relationships) relation.lastInteractionWord = lastSeen.get(relation) || 0;
+        return wordOffset;
+      }
+      function renderRelationships() {
+        const totalWords = analyzeRelationships();
+        const threshold = Math.max(1, Number(state.interactionThreshold) || 40000);
+        const positions = state.nodePositions || (state.nodePositions = {});
+        const fallback = (index) => ({ x: index % 2 === 0 ? 27 : 73, y: 30 + Math.floor(index / 2) * 35 });
+        const positionFor = (name, index) => positions[name] || fallback(index);
+        const relations = state.relationships;
+        const nodes = state.characters;
+        const staleRelation = relations.find((relation) => relation.relevant && totalWords - Number(relation.lastInteractionWord || 0) >= threshold);
+        const mapLines = relations.map((relation) => {
+          const fromIndex = nodes.findIndex((character) => character.name === relation.from);
+          const toIndex = nodes.findIndex((character) => character.name === relation.to);
+          if (fromIndex < 0 || toIndex < 0) return "";
+          const from = positionFor(relation.from, fromIndex);
+          const to = positionFor(relation.to, toIndex);
+          const stale = relation.relevant && totalWords - Number(relation.lastInteractionWord || 0) >= threshold;
+          return `<line class="map-edge ${stale ? "stale" : ""}" x1="${from.x * 10}" y1="${from.y * 3}" x2="${to.x * 10}" y2="${to.y * 3}"/>`;
+        }).join("");
+        const labels = relations.map((relation) => {
+          const fromIndex = nodes.findIndex((character) => character.name === relation.from);
+          const toIndex = nodes.findIndex((character) => character.name === relation.to);
+          if (fromIndex < 0 || toIndex < 0) return "";
+          const from = positionFor(relation.from, fromIndex);
+          const to = positionFor(relation.to, toIndex);
+          return `<span class="relation-label" style="left:${(from.x + to.x) / 2}%;top:${(from.y + to.y) / 2}%">${escapeHtml(relation.label)}</span>`;
+        }).join("");
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Who is in each other’s orbit?</div><h1>Relationship map</h1>
+            <div class="subheading">Drag characters around. Shared paragraphs in your draft update the last-interaction tracker.</div></div></div>
+          ${staleRelation ? `<div class="notice warn" style="margin-bottom:14px"><strong>Plot-relevant thread gone quiet</strong> · ${escapeHtml(staleRelation.from)} and ${escapeHtml(staleRelation.to)} have not shared a scene in ${(totalWords - Number(staleRelation.lastInteractionWord || 0)).toLocaleString()} words (your reminder threshold is ${threshold.toLocaleString()}).</div>` : `<div class="notice good" style="margin-bottom:14px">No relationship threads have crossed your ${threshold.toLocaleString()}-word reminder threshold.</div>`}
+          <section class="panel tool-card"><div class="panel-heading"><h2>Cast connections</h2><span class="muted-copy">${totalWords.toLocaleString()} draft words scanned</span></div>
+            <div class="map-wrap" id="relationshipMap"><svg class="map-svg" viewBox="0 0 1000 300" preserveAspectRatio="none">${mapLines}</svg>${labels}
+              ${nodes.map((character, index) => { const position = positionFor(character.name, index); return `<div class="map-node" draggable="true" data-node="${escapeAttribute(character.name)}" style="left:${position.x}%;top:${position.y}%"><strong>${escapeHtml(character.name)}</strong><span>drag to rearrange</span></div>`; }).join("")}
+            </div>
+            <p class="muted-copy">A shared paragraph is used as a lightweight scene-interaction signal; it is not a judgement about dialogue or relationship quality.</p></section>
+          <div class="tool-grid" style="margin-top:14px">
+            <section class="panel tool-card"><h2>Track a relationship</h2><form id="relationForm"><div class="form-grid">
+              <label class="field-label">Character A<select name="from">${nodes.map((character, index) => `<option ${index === 0 ? "selected" : ""}>${escapeHtml(character.name)}</option>`).join("")}</select></label>
+              <label class="field-label">Character B<select name="to">${nodes.map((character, index) => `<option ${index === 1 ? "selected" : ""}>${escapeHtml(character.name)}</option>`).join("")}</select></label>
+              <label class="field-label wide">Relationship label<input name="label" required placeholder="e.g. rivals, siblings, slow burn"></label>
+              <label class="field-label wide check-row"><input type="checkbox" name="relevant" checked> Plot-relevant (remind me if they go quiet)</label>
+            </div><div class="form-actions"><button class="button primary" type="submit">＋ Add connection</button></div></form></section>
+            <section class="panel tool-card"><h2>Gentle reminder threshold</h2><p>Flag a plot-relevant pair after they have gone this many words without sharing a paragraph.</p>
+              <label class="field-label">Words<input id="interactionThreshold" type="number" min="1" value="${threshold}"></label>
+              <div class="list-stack" style="margin-top:11px">${relations.map((relation, index) => `<div class="list-row"><div class="list-row-top"><strong>${escapeHtml(relation.from)} ↔ ${escapeHtml(relation.to)}</strong><button class="small-button" data-delete-relation="${index}">Remove</button></div><p>${escapeHtml(relation.label)} · ${relation.relevant ? "plot-relevant" : "just tracking"} · last shared scene at word ${Number(relation.lastInteractionWord || 0).toLocaleString()}</p></div>`).join("")}</div></section>
+          </div>`;
+        $("#interactionThreshold").addEventListener("input", (event) => { state.interactionThreshold = Math.max(1, Number(event.target.value) || 40000); scheduleSave(); });
+        $("#interactionThreshold").addEventListener("change", renderRelationships);
+        $("#relationForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          if (data.from === data.to) { showToast("Choose two different characters."); return; }
+          state.relationships.push({ from: String(data.from), to: String(data.to), label: String(data.label).trim(), relevant: data.relevant === "on", lastInteractionWord: 0 });
+          renderRelationships();
+          scheduleSave();
+        });
+        document.querySelectorAll("[data-delete-relation]").forEach((button) => button.addEventListener("click", () => {
+          state.relationships.splice(Number(button.dataset.deleteRelation), 1);
+          renderRelationships();
+          scheduleSave();
+        }));
+        document.querySelectorAll("[data-node]").forEach((node) => {
+          node.addEventListener("dragend", (event) => {
+            const bounds = $("#relationshipMap").getBoundingClientRect();
+            if (!bounds.width || !bounds.height) return;
+            positions[node.dataset.node] = {
+              x: Math.max(8, Math.min(92, ((event.clientX - bounds.left) / bounds.width) * 100)),
+              y: Math.max(12, Math.min(88, ((event.clientY - bounds.top) / bounds.height) * 100))
+            };
+            scheduleSave();
+            renderRelationships();
+          });
+        });
+      }
+      function renderPlaylists() {
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">A soundtrack for the scenes in your head</div><h1>Story playlists</h1>
+            <div class="subheading">Keep mood mixes and scene-specific music alongside your draft. Links open in a new tab.</div></div></div>
+          <div class="tool-grid">
+            <section class="panel tool-card"><h2>Add a soundtrack</h2><p>Paste a Spotify, YouTube, or other HTTPS playlist link and name the feeling it belongs to.</p>
+              <form id="playlistForm"><div class="form-grid">
+                <label class="field-label">Playlist name<input name="name" required placeholder="e.g. The almost-reunion mix"></label>
+                <label class="field-label">Vibe / scene<input name="vibe" placeholder="late-night longing, battle, homecoming"></label>
+                <label class="field-label wide">Playlist URL<input name="url" type="url" required placeholder="https://open.spotify.com/playlist/…"></label>
+              </div><div class="form-actions"><button class="button primary" type="submit">＋ Add playlist</button></div></form>
+            </section>
+            <section class="panel tool-card"><h2>Soundtrack notes</h2><p>Use a different playlist for a ship, a chapter, or the whole fic. These links are stored locally with your story.</p>
+              <div class="notice">Tip: paste the playlist’s share link. Plotbunny saves a safe external link rather than embedding a player or tracking your listening.</div></section>
+          </div>
+          <section class="panel tool-card" style="margin-top:14px"><div class="panel-heading"><h2>Your story’s soundtrack</h2><span class="muted-copy">${state.playlists.length} playlists</span></div>
+            <div class="list-stack">${state.playlists.length ? state.playlists.map((playlist, index) => `
+              <article class="list-row playlist-row"><div class="playlist-cover">♫</div><div style="flex:1;min-width:0"><div class="list-row-top"><strong>${escapeHtml(playlist.name)}</strong><button class="small-button" data-delete-playlist="${index}">Remove</button></div>
+                <p>${escapeHtml(playlist.vibe || "Story soundtrack")}</p>${safeExternalUrl(playlist.url) ? `<a href="${escapeAttribute(safeExternalUrl(playlist.url))}" target="_blank" rel="noopener noreferrer">Open playlist ↗</a>` : `<span class="muted-copy">Invalid or missing URL</span>`}</div></article>`).join("") : `<div class="empty-state"><div class="big-spark">♫</div><h2>Every story has a sound</h2><p>Add a playlist to keep the music, mood, and memories close to your writing desk.</p></div>`}</div></section>`;
+        $("#playlistForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          const url = safeExternalUrl(String(data.url).trim());
+          if (!url) { showToast("Please use a valid http or https playlist URL."); return; }
+          state.playlists.push({ name: String(data.name).trim(), vibe: String(data.vibe).trim(), url });
+          renderPlaylists();
+          scheduleSave();
+          showToast("Playlist added to your story.");
+        });
+        document.querySelectorAll("[data-delete-playlist]").forEach((button) => button.addEventListener("click", () => {
+          state.playlists.splice(Number(button.dataset.deletePlaylist), 1);
+          renderPlaylists();
+          scheduleSave();
+        }));
+      }
+      function renderCliffhangers() {
+        const open = state.cliffhangers.filter((item) => !item.resolved).length;
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Keep the promises your story makes</div><h1>Cliffhanger tracker</h1>
+            <div class="subheading">Track unresolved tension by chapter so every setup gets the payoff it deserves.</div></div>
+            <div class="tag ${open ? "peach" : "sage"}">${open} open thread${open === 1 ? "" : "s"}</div></div>
+          <div class="tool-grid">
+            <section class="panel tool-card"><h2>Log a story question</h2><form id="cliffhangerForm"><div class="form-grid">
+              <label class="field-label">Chapter / scene<input name="chapter" required placeholder="e.g. Chapter 5"></label>
+              <label class="field-label wide">Unresolved tension or promise<input name="tension" required placeholder="What question should the reader carry forward?"></label>
+            </div><div class="form-actions"><button class="button primary" type="submit">＋ Track tension</button></div></form></section>
+            <section class="panel tool-card"><h2>Story promise check</h2><p>Mark each thread resolved when the story pays it off. Open questions stay visible until you close them.</p>
+              <div class="notice ${open ? "warn" : "good"}">${open ? `${open} thread${open === 1 ? " is" : "s are"} still waiting for a payoff.` : "Everything tracked so far has been resolved. Lovely work."}</div></section>
+          </div>
+          <section class="panel tool-card" style="margin-top:14px"><div class="panel-heading"><h2>Open loops & payoffs</h2><span class="muted-copy">${state.cliffhangers.length} tracked</span></div>
+            <div class="list-stack">${state.cliffhangers.length ? state.cliffhangers.map((item, index) => `
+              <article class="list-row"><div class="list-row-top"><div><span class="tag">${escapeHtml(item.chapter)}</span> <span class="cliffhanger-status ${item.resolved ? "resolved" : ""}">${item.resolved ? "RESOLVED" : "OPEN"}</span><p>${escapeHtml(item.tension)}</p></div>
+                <div style="display:flex;gap:6px"><button class="small-button" data-toggle-cliffhanger="${index}">${item.resolved ? "Reopen" : "Mark resolved"}</button><button class="small-button" data-delete-cliffhanger="${index}">Remove</button></div></div></article>`).join("") : `<p class="muted-copy">No cliffhangers yet. Log a question or promise as soon as it appears.</p>`}</div></section>`;
+        $("#cliffhangerForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+          state.cliffhangers.push({ chapter: String(data.chapter).trim(), tension: String(data.tension).trim(), resolved: false });
+          renderCliffhangers();
+          scheduleSave();
+        });
+        document.querySelectorAll("[data-toggle-cliffhanger]").forEach((button) => button.addEventListener("click", () => {
+          const item = state.cliffhangers[Number(button.dataset.toggleCliffhanger)];
+          item.resolved = !item.resolved;
+          renderCliffhangers();
+          scheduleSave();
+        }));
+        document.querySelectorAll("[data-delete-cliffhanger]").forEach((button) => button.addEventListener("click", () => {
+          state.cliffhangers.splice(Number(button.dataset.deleteCliffhanger), 1);
+          renderCliffhangers();
+          scheduleSave();
+        }));
+      }
+      function renderIdeas() {
+        const shuffled = [...ideaCards].sort(() => Math.random() - .5);
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">For when the blank page blinks first</div><h1>Prompt deck</h1>
+            <div class="subheading">Little doors into a story. Keep the ones that make you curious.</div></div>
+            <div class="heading-actions"><button class="button" id="shuffleDeck">↻ &nbsp;Shuffle deck</button></div></div>
+          <div class="idea-grid">${shuffled.map((idea) => `
+            <article class="panel idea-card"><div class="idea-emoji">${idea.emoji}</div><h2>${idea.title}</h2><p>${idea.text}</p>
+              <button class="button" style="margin-top:14px;padding:7px 9px;font-size:10px" data-idea="${escapeHtml(idea.text)}">Use this spark ↗</button></article>`).join("")}</div>`;
+        $("#shuffleDeck").addEventListener("click", renderIdeas);
+        document.querySelectorAll("[data-idea]").forEach((button) => button.addEventListener("click", () => {
+          state.draft += `${state.draft.trim() ? "\n\n" : ""}${button.dataset.idea}\n`;
+          scheduleSave();
+          setPage("draft");
+          showToast("Your spark is waiting in the draft ✨");
+        }));
+      }
+      function suggestedAo3Tags() {
+        const suggestions = [];
+        const add = (tag, category, reason) => {
+          const cleanTag = String(tag || "").trim();
+          if (cleanTag && !suggestions.some((item) => item.tag.toLowerCase() === cleanTag.toLowerCase())) {
+            suggestions.push({ tag: cleanTag, category, reason });
+          }
+        };
+        if (state.canonName) add(state.canonName, "Fandom", "From your canon bible; check the exact tag on AO3.");
+        state.relationships.forEach((relationship) => {
+          const from = String(relationship.from || "").trim();
+          const to = String(relationship.to || "").trim();
+          if (!from || !to) return;
+          const romantic = /slow burn|pining|romance|romantic|lovers|dating|crush|ship/i.test(String(relationship.label || ""));
+          add(`${from}${romantic ? "/" : " & "}${to}`, "Relationship", "From your relationship map; confirm the relationship tag format.");
+        });
+        const normalizedDraft = ` ${state.draft.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+        ao3TagRules.forEach(({ tag, keywords }) => {
+          const match = keywords.find((keyword) => {
+            const normalizedKeyword = keyword.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+            return normalizedDraft.includes(` ${normalizedKeyword} `);
+          });
+          if (match) add(tag, "Additional tags", `Draft mentions “${match}”.`);
+        });
+        return suggestions;
+      }
+      function renderTags() {
+        const suggestions = suggestedAo3Tags();
+        const selected = new Set(state.ao3Tags.map((tag) => tag.toLowerCase()));
+        const categories = ["Fandom", "Relationship", "Additional tags"];
+        $("#pageContent").innerHTML = `
+          <div class="page-heading"><div><div class="eyebrow">Local draft helper</div><h1>AO3 tag ideas</h1>
+            <div class="subheading">Scan this chapter for possible tags. Suggestions are clues, not official AO3 tags—review each one before using it.</div></div></div>
+          <section class="panel tool-card">
+            <div class="panel-heading"><h2>Tags for this chapter</h2><button class="button" id="copyAo3Tags" ${state.ao3Tags.length ? "" : "disabled"}>Copy selected</button></div>
+            <p>Only tags you add here are included. Your draft stays on this device; analysis uses simple phrase matching and sends nothing anywhere.</p>
+            <div class="selected-tags" id="selectedAo3Tags">${state.ao3Tags.length ? state.ao3Tags.map((tag, index) => `
+              <span class="selected-tag">${escapeHtml(tag)}<button type="button" data-remove-tag="${index}" aria-label="Remove ${escapeAttribute(tag)}">×</button></span>`).join("") : `<span class="muted-copy">No tags selected yet.</span>`}</div>
+            <form class="tag-add-form" id="addAo3TagForm"><label class="sr-only" for="customAo3Tag">Add a custom tag</label>
+              <input id="customAo3Tag" maxlength="100" placeholder="Add your own tag…" autocomplete="off"><button class="button" type="submit">＋ Add tag</button></form>
+          </section>
+          <section class="panel tool-card" style="margin-top:14px">
+            <div class="panel-heading"><h2>Possible tags</h2><button class="button" id="reanalyzeTags">↻ &nbsp;Scan draft</button></div>
+            <p>Fandom and relationship ideas come from your story notes; additional tags appear when matching phrases are found in the current draft.</p>
+            ${categories.map((category) => {
+              const items = suggestions.filter((item) => item.category === category);
+              return items.length ? `<h3 class="tag-category">${category}</h3><div class="tag-suggestions">${items.map((item) => {
+                const added = selected.has(item.tag.toLowerCase());
+                return `<article class="tag-suggestion"><div><strong>${escapeHtml(item.tag)}</strong><p>${escapeHtml(item.reason)}</p></div>
+                  <button class="button${added ? " quiet" : ""}" data-add-tag="${escapeAttribute(item.tag)}" ${added ? "disabled" : ""}>${added ? "Added" : "＋ Add"}</button></article>`;
+              }).join("")}</div>` : "";
+            }).join("")}
+            ${suggestions.length ? "" : `<div class="notice" style="margin-top:14px">No tag ideas yet. Add more to your draft, or use the custom-tag field above.</div>`}
+          </section>`;
+        $("#copyAo3Tags").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(state.ao3Tags.join(", "));
+            showToast("Selected tags copied.");
+          } catch {
+            showToast("Clipboard access isn't available in this browser.");
+          }
+        });
+        $("#reanalyzeTags").addEventListener("click", renderTags);
+        document.querySelectorAll("[data-add-tag]").forEach((button) => button.addEventListener("click", () => {
+          addAo3Tag(button.dataset.addTag);
+        }));
+        document.querySelectorAll("[data-remove-tag]").forEach((button) => button.addEventListener("click", () => {
+          state.ao3Tags.splice(Number(button.dataset.removeTag), 1);
+          scheduleSave();
+          renderTags();
+        }));
+        $("#addAo3TagForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const input = $("#customAo3Tag");
+          addAo3Tag(input.value);
+        });
+      }
+      function addAo3Tag(value) {
+        const tag = String(value || "").trim();
+        if (!tag) return;
+        if (state.ao3Tags.some((saved) => saved.toLowerCase() === tag.toLowerCase())) {
+          showToast("That tag is already selected.");
+          return;
+        }
+        state.ao3Tags.push(tag);
+        scheduleSave();
+        renderTags();
+        showToast("Tag added to your chapter.");
+      }
+      function setPage(page) {
+        currentPage = page;
+        document.querySelectorAll(".nav button").forEach((button) => button.classList.toggle("active", button.dataset.page === page));
+        const pageNames = { draft: "Draft", tags: "AO3 tags", canon: "Canon bible", rules: "Fandom ruleset", timeline: "Timeline", relationships: "Relationship map", playlists: "Playlists", cliffhangers: "Cliffhangers", ideas: "Prompt deck" };
+        $("#crumbPage").textContent = pageNames[page] || pageNames.draft;
+        if (page === "tags") renderTags();
+        else if (page === "canon") renderCanon();
+        else if (page === "rules") renderRules();
+        else if (page === "timeline") renderTimeline();
+        else if (page === "relationships") renderRelationships();
+        else if (page === "playlists") renderPlaylists();
+        else if (page === "cliffhangers") renderCliffhangers();
+        else if (page === "ideas") renderIdeas();
+        else renderDraft();
+      }
+      function exportDraft() {
+        const body = `${state.title || "Untitled chapter"}\n${"=".repeat(Math.max(8, (state.title || "Untitled chapter").length))}\n\n${state.draft}`;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+        link.download = `${(state.title || "fanfic-draft").replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") || "fanfic-draft"}.txt`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("Your draft is ready to take anywhere.");
+      }
+      document.querySelectorAll(".nav button").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.page)));
+      $("#projectButton").addEventListener("click", () => {
+        const name = window.prompt("Name this story:", state.project);
+        if (!name?.trim()) return;
+        state.project = name.trim();
+        $("#projectName").textContent = state.project;
+        scheduleSave();
+        if (currentPage === "draft") renderDraft();
+      });
+      $("#exportButton").addEventListener("click", exportDraft);
+      $("#focusButton").addEventListener("click", () => document.body.classList.add("focus-mode"));
+      $("#exitFocus").addEventListener("click", () => document.body.classList.remove("focus-mode"));
+      document.body.classList.toggle("au-mode", state.mode === "au");
+      setPage(currentPage);
+    })();
+  </script>
+</body>
+</html>
