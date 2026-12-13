@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Plotbunny
+Comment=A little studio for fanfiction writers
+Exec=plotbunny
+Icon=plotbunny
+Terminal=false
+Categories=Office;Utility;
+StartupWMClass=org.plotbunny.Plotbunny
